@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VetPro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--ink:#1b2437;--mut:#6b7691;--pri:#4f46e5;--pri2:#7c3aed;--acc:#ef4444;--ln:#e6e9f2}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+#app{display:flex;min-height:100vh}
+#nv{width:240px;background:#0f172a;padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+#nv .lg{color:#fff;font-weight:700;font-size:19px;padding:6px 12px 18px}
+#nv button{display:flex;gap:10px;align-items:center;background:none;border:0;color:#94a3b8;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit;text-align:left;white-space:nowrap;transition:.15s}
+#nv button:hover{background:#1e293b;color:#fff}
+#nv button.on{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;box-shadow:0 6px 16px #4f46e555}
+.mn{flex:1;min-width:0}
+#tb{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:#ffffffd9;backdrop-filter:blur(8px);position:sticky;top:0;z-index:4;border-bottom:1px solid var(--ln)}
+#tb h1{font-size:20px;margin:0}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;display:grid;place-items:center;font-weight:700}
+main{max-width:1100px;margin:auto;padding:24px 28px}
+.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.c{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 1px 2px #1b24370a,0 8px 24px #1b243708}.g .c{margin:0}
+.st{display:flex;gap:14px;align-items:center}.st h2{font-size:26px;margin:0}
+.ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex-shrink:0}
+h2,h3{margin:.2em 0}small{color:var(--mut)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;font:inherit;background:#fff;transition:.15s}
+input:focus,select:focus,textarea:focus{outline:3px solid #c7d2fe;border-color:var(--pri)}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:2px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+.b{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border:0;padding:9px 15px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;display:inline-block}
+.b:hover{filter:brightness(1.08)}.b:disabled{opacity:.5}
+.s{background:#eef0f8;color:var(--ink)}.w{background:#16a34a}.d{background:var(--acc)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 6px;border-bottom:1px solid var(--ln);border-radius:8px}
+.r:last-child{border:0}.r>div:first-child{flex:1;cursor:pointer}.r:hover{background:#f7f8fd}
+.f{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.warn{color:var(--acc);font-weight:600}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln)}
+.lw{position:fixed;inset:0;z-index:20;background:#fff;display:grid;grid-template-columns:1.1fr 1fr}
+.lh{background:linear-gradient(135deg,#4f46e5,#7c3aed 60%,#c026d3);color:#fff;padding:60px;display:flex;flex-direction:column;justify-content:center}
+.lh h1{font-size:40px;margin:0 0 10px}.lh p{opacity:.85;max-width:380px}
+.lf{display:grid;place-items:center;padding:30px}.lf>div{width:100%;max-width:340px}
+@media(max-width:800px){#app{flex-direction:column}#nv{width:100%;height:auto;flex-direction:row;overflow-x:auto;z-index:6;padding:8px}#nv .lg{display:none}#tb{position:static;padding:12px 16px}main{padding:16px}.lw{grid-template-columns:1fr}.lh{display:none}}
+@media print{#nv,#tb,.np{display:none!important}}
+</style></head><body>
+<div id=app><aside id=nv></aside><div class=mn><header id=tb></header><main id=m></main></div></div>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbw_zKPwvvf-3eOJHyv_qU90WCc6rszI9o5DIPUpFvIPE79lPZN9L_oXTEtKEZpfHvVM/exec";   // URL de tu Web App de Apps Script
+const CLINICA = "Veterinaria";
+const SC = {
+ Clientes:['ID_Cliente','DNI','Nombre_Completo','Telefono_WhatsApp','Direccion','Fecha_Registro'],
+ Mascotas:['ID_Mascota','ID_Cliente','Nombre_Mascota','Especie','Raza','Sexo','Fecha_Nacimiento','Peso_Actual_Kg','Esterilizado','Observaciones'],
+ Historial_Clinico:['ID_Consulta','ID_Mascota','Fecha','Motivo_Consulta','Temperatura','Peso_Kg','Diagnostico','Tratamiento_Receta','Veterinario','Proxima_Cita'],
+ Vacunas_Desparasitacion:['ID_Registro','ID_Mascota','Tipo','Nombre_Producto','Fecha_Aplicacion','Fecha_Proxima_Dosis','Estado'],
+ Citas_Agenda:['ID_Cita','ID_Mascota','Nombre_Cliente','Telefono','Servicio','Fecha','Hora','Estado'],
+ Inventario_Ventas:['ID_Item','Codigo','Nombre_Producto_Servicio','Categoria','Precio_Venta','Stock_Actual']};
+const NAV = {inicio:'Inicio',Clientes:'Clientes',Mascotas:'Mascotas',Historial_Clinico:'Historial',Vacunas_Desparasitacion:'Vacunas',Citas_Agenda:'Citas',caja:'Caja',Inventario_Ventas:'Inventario'};
+const SHOW = {Clientes:['Nombre_Completo','DNI','Telefono_WhatsApp'],Mascotas:['Nombre_Mascota','Especie','Raza','ID_Cliente'],Historial_Clinico:['Fecha','ID_Mascota','Motivo_Consulta','Diagnostico'],
+ Vacunas_Desparasitacion:['Nombre_Producto','ID_Mascota','Fecha_Proxima_Dosis','Estado'],Citas_Agenda:['Fecha','Hora','ID_Mascota','Servicio','Estado'],Inventario_Ventas:['Nombre_Nombre','Codigo','Categoria','Precio_Venta','Stock_Actual']};
+SHOW.Inventario_Ventas[0] = 'Nombre_Producto_Servicio';
+const OPT = {Especie:['Perro','Gato','Ave','Roedor','Otro'],Sexo:['Macho','Hembra'],Esterilizado:['Sí','No'],Tipo:['Vacuna','Desparasitación'],
+ Servicio:['Consulta','Vacunación','Peluquería','Cirugía','Otro'],Categoria:['Producto','Alimento','Medicamento','Accesorio','Servicio'],
+ 'Vacunas_Desparasitacion.Estado':['Aplicada','Pendiente'],'Citas_Agenda.Estado':['Pendiente','Atendida','Cancelada']};
+const $ = s => document.querySelector(s), val = id => ($("#" + id) || {}).value || "";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const ymd = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const today = () => ymd(new Date()), plus = n => ymd(new Date(Date.now() + n * 864e5));
+const money = n => "S/ " + Number(n || 0).toFixed(2);
+let U = JSON.parse(sessionStorage.vp || "null"), D = {}, view = "inicio", ed = null, cart = [], cur = null;
+
+async function call(d) {
+  const r = await (await fetch(API, {method: "POST", body: JSON.stringify({...d, t: U && U.t})})).json();
+  if (r.auth === false) { logout(); throw 0; }
+  if (r.ok === false && r.error) alert(r.error);
+  return r;
+}
+async function load() { const r = await call({op: "all"}); D = r.data; render(); }
+async function post(d) { await call(d); await load(); }
+function logout() { U = null; sessionStorage.removeItem("vp"); boot(); }
+async function login() {
+  const r = await (await fetch(API, {method: "POST", body: JSON.stringify({op: "login", u: val("lu"), p: val("lp")})})).json();
+  if (!r.ok) return alert(r.error || "Error de acceso");
+  U = r; sessionStorage.vp = JSON.stringify(r); boot();
+}
+const find = (sh, id) => (D[sh] || []).find(r => r[SC[sh][0]] == id) || {};
+const phone = (m) => find("Clientes", m.ID_Cliente).Telefono_WhatsApp;
+function lbl(f, v) {
+  if (f == "ID_Cliente") return find("Clientes", v).Nombre_Completo || v;
+  if (f == "ID_Mascota") return find("Mascotas", v).Nombre_Mascota || v;
+  return v;
+}
+const wa = (tel, msg) => { tel = String(tel || "").replace(/\D/g, ""); if (tel.length == 9) tel = "51" + tel; return "https://wa.me/" + tel + "?text=" + encodeURIComponent(msg); };
+
+function boot() {
+  if (new URLSearchParams(location.search).get("c")) return carnet();
+  if (!U) {
+    $("#nv").innerHTML = ""; $("#tb").innerHTML = "";
+    $("#m").innerHTML = `<div class=lw><div class=lh><h1>🐾 ${CLINICA}</h1><p>Gestión clínica, citas, vacunas y caja en un solo lugar.</p></div>
+    <div class=lf><div><h2>Bienvenido</h2><p><small>Ingresa con tu cuenta del personal</small></p><label>Usuario</label><input id=lu autofocus><br><br><label>Contraseña</label><input id=lp type=password onkeydown="if(event.key=='Enter')login()"><p><button class=b style="width:100%;padding:12px" onclick="login()">Entrar</button></p></div></div></div>`;
+    return;
+  }
+  const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦"};
+  $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
+  load();
+}
+function go(v) { view = v; ed = null; render(); scrollTo(0, 0); }
+
+function render() {
+  document.querySelectorAll("#nv button").forEach(b => b.classList.toggle("on", b.dataset.v == view));
+  $("#tb").innerHTML = `<h1>${NAV[view] || "Carnet QR"}</h1><div style="display:flex;gap:10px;align-items:center"><small>${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
+  $("#m").innerHTML = ed ? form() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
+  if (view == "qr" && !ed) new QRCode($("#qr"), {text: location.origin + location.pathname + "?c=" + cur, width: 170, height: 170});
+  if (SC[view] && !ed) lst();
+}
+function inicio() {
+  const t = today(), ci = D.Citas_Agenda.filter(c => c.Fecha == t && c.Estado != "Cancelada").sort((a, b) => a.Hora < b.Hora ? -1 : 1);
+  const ing = D.Caja_Movimientos.filter(v => v.Fecha == t).reduce((a, v) => a + Number(v.Total), 0);
+  const vac = D.Vacunas_Desparasitacion.filter(v => v.Fecha_Proxima_Dosis && v.Fecha_Proxima_Dosis <= plus(15)).sort((a, b) => a.Fecha_Proxima_Dosis < b.Fecha_Proxima_Dosis ? -1 : 1);
+  return `<div class=g><div class="c st"><div class=ic style="background:#e0e7ff">📅</div><div><small>Citas de hoy</small><h2>${ci.length}</h2></div></div><div class="c st"><div class=ic style="background:#dcfce7">💰</div><div><small>Ingresos de hoy</small><h2>${money(ing)}</h2></div></div><div class="c st"><div class=ic style="background:#fee2e2">💉</div><div><small>Vacunas por vencer (15 días)</small><h2 class=warn>${vac.length}</h2></div></div></div>
+  <div class=c style="margin-top:12px"><h3>Vacunas por vencer</h3>${vac.map(v => { const m = find("Mascotas", v.ID_Mascota), c = find("Clientes", m.ID_Cliente);
+   return `<div class=r><div><b>${m.Nombre_Mascota || "?"}</b> · ${c.Nombre_Completo || ""}<br><small>${v.Nombre_Producto} — ${v.Fecha_Proxima_Dosis}${v.Fecha_Proxima_Dosis < t ? " (vencida)" : ""}</small></div>
+   <a class="b w" target=_blank href="${wa(c.Telefono_WhatsApp, `Hola ${c.Nombre_Completo}, le recordamos que la dosis de ${v.Nombre_Producto} de ${m.Nombre_Mascota} es el ${v.Fecha_Proxima_Dosis}. ¿Agendamos su cita? — ${CLINICA}`)}">WhatsApp</a></div>`; }).join("") || "<small>Sin vacunas próximas a vencer.</small>"}</div>
+  <div class=c><h3>Citas de hoy</h3>${ci.map(c => `<div class=r><div>${c.Hora} · <b>${lbl("ID_Mascota", c.ID_Mascota)}</b> <small>${c.Servicio}</small></div><small>${c.Estado}</small></div>`).join("") || "<small>Sin citas hoy.</small>"}</div>`;
+}
+const line = (sh, r) => SHOW[sh].map(f => lbl(f, r[f])).join(" · ");
+function page(sh) {
+  return `<div class=c><div class=r style="border:0"><input id=q placeholder="Buscar…" oninput="lst()"><button class=b onclick="nuevo('${sh}')">Nuevo</button></div><div id=lst></div></div>`;
+}
+function lst() {
+  const sh = view, q = val("q").toLowerCase(), A = D[sh].slice().reverse().filter(r => (line(sh, r) + Object.values(r).join(" ")).toLowerCase().includes(q)).slice(0, 80);
+  $("#lst").innerHTML = A.map(r => { const id = r[SC[sh][0]], F = SHOW[sh];
+    return `<div class=r><div onclick="edit('${sh}','${id}')"><b>${lbl(F[0], r[F[0]])}</b><br><small>${F.slice(1).map(f => lbl(f, r[f])).join(" · ")}</small></div>
+    ${sh == "Mascotas" ? `<button class="b s" onclick="cur='${id}';view='qr';render()">Carnet QR</button>` : ""}
+    ${sh == "Citas_Agenda" ? `<a class="b w" target=_blank href="${wa(r.Telefono, `Hola ${r.Nombre_Cliente}, le recordamos su cita de ${r.Servicio} el ${r.Fecha} a las ${r.Hora}. — ${CLINICA}`)}">WA</a>` : ""}</div>`; }).join("") || "<small>Sin resultados.</small>";
+}
+function nuevo(sh) { ed = {sh, row: {}}; if (SC[sh].includes("Fecha_Registro")) ed.row.Fecha_Registro = today(); if (SC[sh].includes("Fecha")) ed.row.Fecha = today(); if (SC[sh].includes("Veterinario")) ed.row.Veterinario = U.n; render(); }
+function edit(sh, id) { ed = {sh, row: find(sh, id)}; render(); }
+function form() {
+  const {sh, row} = ed;
+  return `<div class=c><h3>${NAV[sh]}: ${row[SC[sh][0]] ? "editar" : "nuevo"}</h3><div class=f>${SC[sh].slice(1).map(f => {
+    const v = row[f] ?? "", o = OPT[sh + "." + f] || OPT[f];
+    let inp = o ? `<select id=f_${f}><option></option>${o.map(x => `<option ${x == v ? "selected" : ""}>${x}</option>`).join("")}</select>`
+     : f == "ID_Cliente" ? `<select id=f_${f}><option></option>${D.Clientes.map(c => `<option value="${c.ID_Cliente}" ${c.ID_Cliente == v ? "selected" : ""}>${c.Nombre_Completo}</option>`).join("")}</select>`
+     : f == "ID_Mascota" ? `<select id=f_${f}><option></option>${D.Mascotas.map(m => `<option value="${m.ID_Mascota}" ${m.ID_Mascota == v ? "selected" : ""}>${m.Nombre_Mascota} (${lbl("ID_Cliente", m.ID_Cliente)})</option>`).join("")}</select>`
+     : `<input id=f_${f} type="${/^Fecha|Proxima_Cita/.test(f) ? "date" : f == "Hora" ? "time" : /Precio|Stock|Peso|Temp/.test(f) ? "number" : "text"}" step=any value="${String(v).replace(/"/g, "&quot;")}">`;
+    return `<div><label>${f.replace(/_/g, " ")}</label>${inp}</div>`; }).join("")}</div>
+  <p><button class=b onclick="save()">Guardar</button> <button class="b s" onclick="ed=null;render()">Cancelar</button>
+  ${row[SC[sh][0]] && U.r == "Admin" ? `<button class="b d" onclick="del()">Eliminar</button>` : ""}</p></div>`;
+}
+function save() {
+  const {sh, row} = ed, r = {[SC[sh][0]]: row[SC[sh][0]] || uid()};
+  SC[sh].slice(1).forEach(f => r[f] = val("f_" + f));
+  if (sh == "Citas_Agenda") { const m = find("Mascotas", r.ID_Mascota); r.Nombre_Cliente = lbl("ID_Cliente", m.ID_Cliente) || ""; r.Telefono = phone(m) || ""; if (!r.Estado) r.Estado = "Pendiente"; }
+  if (sh == "Historial_Clinico" && r.Peso_Kg && r.ID_Mascota) { const m = find("Mascotas", r.ID_Mascota); post({op: "save", sheet: "Mascotas", row: {...m, Peso_Actual_Kg: r.Peso_Kg}}); }
+  ed = null; post({op: "save", sheet: sh, row: r});
+}
+function del() { if (confirm("¿Eliminar este registro?")) { const {sh, row} = ed; ed = null; post({op: "del", sheet: sh, id: row[SC[sh][0]]}); } }
+
+function caja() {
+  const tot = cart.reduce((a, i) => a + i.p * i.q, 0), mv = D.Caja_Movimientos.filter(m => m.Fecha == today());
+  return `<div class=g><div class=c><h3>Productos y servicios</h3><input id=q placeholder="Buscar…" oninput="cl()"><div id=cl></div></div>
+  <div class=c><h3>Carrito</h3>${cart.map((i, k) => `<div class=r><div>${i.n} ×${i.q}</div><div>${money(i.p * i.q)} <button class="b d" onclick="cart.splice(${k},1);render();cl()">✕</button></div></div>`).join("") || "<small>Vacío</small>"}
+  <h2>Total ${money(tot)}</h2><button class=b onclick="cobrar()" ${cart.length ? "" : "disabled"}>Cobrar e imprimir ticket</button></div></div>
+  <div class=c style="margin-top:12px"><h3>Caja de hoy</h3>${mv.map(m => `<div class=r><div>${m.Detalle}</div><div>${money(m.Total)}</div></div>`).join("") || "<small>Sin movimientos.</small>"}</div>`;
+}
+function cl() {
+  const q = val("q").toLowerCase();
+  $("#cl").innerHTML = D.Inventario_Ventas.filter(i => (i.Nombre_Producto_Servicio + i.Codigo).toLowerCase().includes(q)).slice(0, 40).map(i =>
+   `<div class=r><div onclick="add('${i.ID_Item}')"><b>${i.Nombre_Producto_Servicio}</b><br><small>${money(i.Precio_Venta)}${i.Categoria == "Servicio" ? "" : " · stock " + i.Stock_Actual}</small></div><button class="b s" onclick="add('${i.ID_Item}')">+</button></div>`).join("");
+}
+function add(id) { const p = find("Inventario_Ventas", id), c = cart.find(x => x.id == id); if (c) c.q++; else cart.push({id, n: p.Nombre_Producto_Servicio, p: Number(p.Precio_Venta), q: 1}); render(); cl(); }
+async function cobrar() {
+  const items = cart, total = items.reduce((a, i) => a + i.p * i.q, 0);
+  const w = open("", "_blank"); w.document.write(`<body style="font:14px monospace;width:280px"><h3>${CLINICA}</h3>${new Date().toLocaleString("es-PE")}<hr>${items.map(i => `${i.n} ×${i.q} — ${money(i.p * i.q)}<br>`).join("")}<hr><b>Total ${money(total)}</b><p>¡Gracias por su visita!</p></body>`); w.print();
+  cart = []; await post({op: "venta", items, mov: {ID_Mov: uid(), Fecha: today(), Tipo: "Venta", Detalle: items.map(i => i.n + "×" + i.q).join(", "), Total: total}});
+}
+function qrv() {
+  const m = find("Mascotas", cur);
+  return `<div class=c style="text-align:center;max-width:360px;margin:auto"><h2>${m.Nombre_Mascota}</h2><small>${m.Especie} ${m.Raza || ""} · ${lbl("ID_Cliente", m.ID_Cliente)}</small><div id=qr style="display:inline-block;margin:14px"></div>
+  <p><small>Escanea para ver el Carnet Digital de vacunas</small></p><p class=np><button class=b onclick="print()">Imprimir</button> <button class="b s" onclick="go('Mascotas')">Volver</button></p></div>`;
+}
+async function carnet() {
+  $("#nv").style.display = "none"; $("#tb").innerHTML = `<h1>🐾 ${CLINICA} · Carnet Digital</h1>`;
+  const r = await (await fetch(API + "?carnet=" + encodeURIComponent(new URLSearchParams(location.search).get("c")))).json();
+  if (r.error) return $("#m").innerHTML = `<div class=c>${r.error}</div>`;
+  const m = r.mascota, t = today();
+  $("#m").innerHTML = `<div class=c><h2>${m.Nombre_Mascota}</h2><small>${m.Especie} · ${m.Raza || ""} · ${m.Sexo || ""} · Nac. ${m.Fecha_Nacimiento || "—"}</small></div>
+  <div class=c><h3>Vacunas y desparasitación</h3><table><tr><th>Producto</th><th>Aplicada</th><th>Próxima dosis</th></tr>${r.vacunas.sort((a, b) => a.Fecha_Aplicacion < b.Fecha_Aplicacion ? 1 : -1).map(v =>
+   `<tr><td>${v.Nombre_Producto}<br><small>${v.Tipo}</small></td><td>${v.Fecha_Aplicacion || "—"}</td><td class="${v.Fecha_Proxima_Dosis && v.Fecha_Proxima_Dosis < t ? "warn" : ""}">${v.Fecha_Proxima_Dosis || "—"}</td></tr>`).join("") || "<tr><td>Sin registros</td></tr>"}</table></div>`;
+}
+boot();
+</script></body></html>
