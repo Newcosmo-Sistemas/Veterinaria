@@ -52,7 +52,7 @@ const SC = {
  Vacunas_Desparasitacion:['ID_Registro','ID_Mascota','Tipo','Nombre_Producto','Fecha_Aplicacion','Fecha_Proxima_Dosis','Estado'],
  Citas_Agenda:['ID_Cita','ID_Mascota','Nombre_Cliente','Telefono','Servicio','Fecha','Hora','Estado'],
  Inventario_Ventas:['ID_Item','Codigo','Nombre_Producto_Servicio','Categoria','Precio_Venta','Stock_Actual']};
-const NAV = {inicio:'Inicio',Clientes:'Clientes',Mascotas:'Mascotas',Historial_Clinico:'Historial',Vacunas_Desparasitacion:'Vacunas',Citas_Agenda:'Citas',caja:'Caja',Inventario_Ventas:'Inventario'};
+const NAV = {inicio:'Inicio',Clientes:'Clientes',Mascotas:'Mascotas',Historial_Clinico:'Historial',Vacunas_Desparasitacion:'Vacunas',Citas_Agenda:'Citas',caja:'Caja',Inventario_Ventas:'Inventario',usuarios:'Usuarios'};
 const SHOW = {Clientes:['Nombre_Completo','DNI','Telefono_WhatsApp'],Mascotas:['Nombre_Mascota','Especie','Raza','ID_Cliente'],Historial_Clinico:['Fecha','ID_Mascota','Motivo_Consulta','Diagnostico'],
  Vacunas_Desparasitacion:['Nombre_Producto','ID_Mascota','Fecha_Proxima_Dosis','Estado'],Citas_Agenda:['Fecha','Hora','ID_Mascota','Servicio','Estado'],Inventario_Ventas:['Nombre_Nombre','Codigo','Categoria','Precio_Venta','Stock_Actual']};
 SHOW.Inventario_Ventas[0] = 'Nombre_Producto_Servicio';
@@ -64,7 +64,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const ymd = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const today = () => ymd(new Date()), plus = n => ymd(new Date(Date.now() + n * 864e5));
 const money = n => "S/ " + Number(n || 0).toFixed(2);
-let U = JSON.parse(sessionStorage.vp || "null"), D = {}, view = "inicio", ed = null, cart = [], cur = null;
+let U = JSON.parse(sessionStorage.vp || "null"), D = {}, view = "inicio", ed = null, cart = [], cur = null, ue = null;
 
 async function call(d) {
   const r = await (await fetch(API, {method: "POST", body: JSON.stringify({...d, t: U && U.t})})).json();
@@ -72,7 +72,7 @@ async function call(d) {
   if (r.ok === false && r.error) alert(r.error);
   return r;
 }
-async function load() { const r = await call({op: "all"}); D = r.data; render(); }
+async function load() { const r = await call({op: "all"}); D = r.data; if (U.r == "Admin") D.Usuarios = (await call({op: "users"})).data || []; render(); }
 async function post(d) { await call(d); await load(); }
 function logout() { U = null; sessionStorage.removeItem("vp"); boot(); }
 async function login() {
@@ -97,16 +97,16 @@ function boot() {
     <div class=lf><div><h2>Bienvenido</h2><p><small>Ingresa con tu cuenta del personal</small></p><label>Usuario</label><input id=lu autofocus><br><br><label>Contraseña</label><input id=lp type=password onkeydown="if(event.key=='Enter')login()"><p><button class=b style="width:100%;padding:12px" onclick="login()">Entrar</button></p></div></div></div>`;
     return;
   }
-  const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦"};
-  $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
+  const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦",usuarios:"🔐"};
+  $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).filter(([k]) => k != "usuarios" || U.r == "Admin").map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
   load();
 }
-function go(v) { view = v; ed = null; render(); scrollTo(0, 0); }
+function go(v) { view = v; ed = null; ue = null; render(); scrollTo(0, 0); }
 
 function render() {
   document.querySelectorAll("#nv button").forEach(b => b.classList.toggle("on", b.dataset.v == view));
   $("#tb").innerHTML = `<h1>${NAV[view] || "Carnet QR"}</h1><div style="display:flex;gap:10px;align-items:center"><small>${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
-  $("#m").innerHTML = ed ? form() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
+  $("#m").innerHTML = ue ? uform() : ed ? form() : view == "usuarios" ? usr() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
   if (view == "qr" && !ed) new QRCode($("#qr"), {text: location.origin + location.pathname + "?c=" + cur, width: 170, height: 170});
   if (SC[view] && !ed) lst();
 }
@@ -186,5 +186,23 @@ async function carnet() {
   <div class=c><h3>Vacunas y desparasitación</h3><table><tr><th>Producto</th><th>Aplicada</th><th>Próxima dosis</th></tr>${r.vacunas.sort((a, b) => a.Fecha_Aplicacion < b.Fecha_Aplicacion ? 1 : -1).map(v =>
    `<tr><td>${v.Nombre_Producto}<br><small>${v.Tipo}</small></td><td>${v.Fecha_Aplicacion || "—"}</td><td class="${v.Fecha_Proxima_Dosis && v.Fecha_Proxima_Dosis < t ? "warn" : ""}">${v.Fecha_Proxima_Dosis || "—"}</td></tr>`).join("") || "<tr><td>Sin registros</td></tr>"}</table></div>`;
 }
+const ROLES = ["Admin", "Veterinario", "Recepción"];
+function usr() {
+  return `<div class=c><div class=r style="border:0"><h3>Usuarios del sistema</h3><button class=b onclick="ue={row:{},nuevo:true};render()">Nuevo usuario</button></div>${(D.Usuarios || []).map(u =>
+   `<div class=r><div onclick="eu('${u.Usuario}')"><b>${u.Nombre}</b><br><small>${u.Usuario} · ${u.Rol}</small></div></div>`).join("") || "<small>Sin usuarios.</small>"}</div>`;
+}
+function eu(u) { ue = {row: D.Usuarios.find(x => x.Usuario == u), nuevo: false}; render(); }
+function uform() {
+  const r = ue.row, n = !ue.nuevo;
+  return `<div class=c><h3>${n ? "Editar" : "Nuevo"} usuario</h3><div class=f>
+  <div><label>Usuario</label><input id=u_u value="${r.Usuario || ""}" ${n ? "readonly" : ""}></div>
+  <div><label>Nombre</label><input id=u_n value="${r.Nombre || ""}"></div>
+  <div><label>Rol</label><select id=u_r>${ROLES.map(x => `<option ${x == r.Rol ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+  <div><label>Contraseña</label><input id=u_p type=password placeholder="${n ? "Vacío = no cambiar" : ""}"></div></div>
+  <p><button class=b onclick="saveU()">Guardar</button> <button class="b s" onclick="ue=null;render()">Cancelar</button>
+  ${n && r.Usuario != U.u ? `<button class="b d" onclick="delU('${r.Usuario}')">Eliminar</button>` : ""}</p></div>`;
+}
+function saveU() { const d = {op: "saveuser", u: val("u_u").trim(), n: val("u_n").trim(), r: val("u_r"), p: val("u_p")}; ue = null; post(d); }
+function delU(u) { if (confirm("¿Eliminar al usuario " + u + "?")) { ue = null; post({op: "deluser", u}); } }
 boot();
 </script></body></html>
