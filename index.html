@@ -44,7 +44,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 <div id=app><aside id=nv></aside><div class=mn><header id=tb></header><main id=m></main></div></div>
 <script>
 const API = "https://script.google.com/macros/s/AKfycbw_zKPwvvf-3eOJHyv_qU90WCc6rszI9o5DIPUpFvIPE79lPZN9L_oXTEtKEZpfHvVM/exec";   // URL de tu Web App de Apps Script
-const CLINICA = "Veterinaria";
+let CLINICA = "Veterinaria";
 const SC = {
  Clientes:['ID_Cliente','DNI','Nombre_Completo','Telefono_WhatsApp','Direccion','Fecha_Registro'],
  Mascotas:['ID_Mascota','ID_Cliente','Nombre_Mascota','Especie','Raza','Sexo','Fecha_Nacimiento','Peso_Actual_Kg','Esterilizado','Observaciones'],
@@ -52,7 +52,7 @@ const SC = {
  Vacunas_Desparasitacion:['ID_Registro','ID_Mascota','Tipo','Nombre_Producto','Fecha_Aplicacion','Fecha_Proxima_Dosis','Estado'],
  Citas_Agenda:['ID_Cita','ID_Mascota','Nombre_Cliente','Telefono','Servicio','Fecha','Hora','Estado'],
  Inventario_Ventas:['ID_Item','Codigo','Nombre_Producto_Servicio','Categoria','Precio_Venta','Stock_Actual']};
-const NAV = {inicio:'Inicio',Clientes:'Clientes',Mascotas:'Mascotas',Historial_Clinico:'Historial',Vacunas_Desparasitacion:'Vacunas',Citas_Agenda:'Citas',caja:'Caja',Inventario_Ventas:'Inventario',usuarios:'Usuarios'};
+const NAV = {inicio:'Inicio',Clientes:'Clientes',Mascotas:'Mascotas',Historial_Clinico:'Historial',Vacunas_Desparasitacion:'Vacunas',Citas_Agenda:'Citas',caja:'Caja',Inventario_Ventas:'Inventario',usuarios:'Usuarios',reportes:'Reportes',clinicas:'Clínicas',cuenta:'Mi cuenta'};
 const SHOW = {Clientes:['Nombre_Completo','DNI','Telefono_WhatsApp'],Mascotas:['Nombre_Mascota','Especie','Raza','ID_Cliente'],Historial_Clinico:['Fecha','ID_Mascota','Motivo_Consulta','Diagnostico'],
  Vacunas_Desparasitacion:['Nombre_Producto','ID_Mascota','Fecha_Proxima_Dosis','Estado'],Citas_Agenda:['Fecha','Hora','ID_Mascota','Servicio','Estado'],Inventario_Ventas:['Nombre_Nombre','Codigo','Categoria','Precio_Venta','Stock_Actual']};
 SHOW.Inventario_Ventas[0] = 'Nombre_Producto_Servicio';
@@ -60,11 +60,11 @@ const OPT = {Especie:['Perro','Gato','Ave','Roedor','Otro'],Sexo:['Macho','Hembr
  Servicio:['Consulta','Vacunación','Peluquería','Cirugía','Otro'],Categoria:['Producto','Alimento','Medicamento','Accesorio','Servicio'],
  'Vacunas_Desparasitacion.Estado':['Aplicada','Pendiente'],'Citas_Agenda.Estado':['Pendiente','Atendida','Cancelada']};
 const $ = s => document.querySelector(s), val = id => ($("#" + id) || {}).value || "";
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const uid = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
 const ymd = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const today = () => ymd(new Date()), plus = n => ymd(new Date(Date.now() + n * 864e5));
 const money = n => "S/ " + Number(n || 0).toFixed(2);
-let U = JSON.parse(sessionStorage.vp || "null"), D = {}, view = "inicio", ed = null, cart = [], cur = null, ue = null;
+let U = JSON.parse(sessionStorage.vp || "null"), D = {}, view = "inicio", ed = null, cart = [], cur = null, ue = null, ce = null;
 
 async function call(d) {
   const r = await (await fetch(API, {method: "POST", body: JSON.stringify({...d, t: U && U.t})})).json();
@@ -72,7 +72,7 @@ async function call(d) {
   if (r.ok === false && r.error) alert(r.error);
   return r;
 }
-async function load() { const r = await call({op: "all"}); D = r.data; if (U.r == "Admin") D.Usuarios = (await call({op: "users"})).data || []; render(); }
+async function load() { const r = await call({op: "all"}); D = r.data; if (U.r == "Admin" || U.r == "SuperAdmin") D.Usuarios = (await call({op: "users"})).data || []; if (U.r == "SuperAdmin") D.Clinicas = (await call({op: "clinicas"})).data || []; render(); }
 async function post(d) { await call(d); await load(); }
 function logout() { U = null; sessionStorage.removeItem("vp"); boot(); }
 async function login() {
@@ -97,18 +97,20 @@ function boot() {
     <div class=lf><div><h2>Bienvenido</h2><p><small>Ingresa con tu cuenta del personal</small></p><label>Usuario</label><input id=lu autofocus><br><br><label>Contraseña</label><input id=lp type=password onkeydown="if(event.key=='Enter')login()"><p><button class=b style="width:100%;padding:12px" onclick="login()">Entrar</button></p></div></div></div>`;
     return;
   }
-  const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦",usuarios:"🔐"};
-  $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).filter(([k]) => k != "usuarios" || U.r == "Admin").map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
+  CLINICA = U.c || CLINICA; const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦",usuarios:"🔐",reportes:"📊",clinicas:"🏢",cuenta:"⚙️"};
+  $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).filter(([k]) => vis(k)).map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
+  if (U.r == "SuperAdmin" && !vis(view)) view = "clinicas";
   load();
 }
-function go(v) { view = v; ed = null; ue = null; render(); scrollTo(0, 0); }
+function go(v) { view = v; ed = null; ue = null; ce = null; render(); scrollTo(0, 0); }
 
 function render() {
   document.querySelectorAll("#nv button").forEach(b => b.classList.toggle("on", b.dataset.v == view));
-  $("#tb").innerHTML = `<h1>${NAV[view] || "Carnet QR"}</h1><div style="display:flex;gap:10px;align-items:center"><small>${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
-  $("#m").innerHTML = ue ? uform() : ed ? form() : view == "usuarios" ? usr() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
+  $("#tb").innerHTML = `<h1>${NAV[view] || (view == "ficha" ? "Ficha de mascota" : "Carnet QR")}</h1><div style="display:flex;gap:10px;align-items:center"><small>${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
+  $("#m").innerHTML = ce ? cform() : ue ? uform() : ed ? form() : view == "clinicas" ? cli() : view == "reportes" ? rep() : view == "cuenta" ? cta() : view == "ficha" ? ficha() : view == "usuarios" ? usr() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
   if (view == "qr" && !ed) new QRCode($("#qr"), {text: location.origin + location.pathname + "?c=" + cur, width: 170, height: 170});
   if (SC[view] && !ed) lst();
+  if (ed && !ue && ed.sh == "Vacunas_Desparasitacion") { const a = $("#f_Fecha_Aplicacion"); a.onchange = () => { const p = $("#f_Fecha_Proxima_Dosis"); if (!p.value && a.value) p.value = ymd(new Date(new Date(a.value + "T12:00").getTime() + ({Vacuna: 365, "Desparasitación": 90}[val("f_Tipo")] || 30) * 864e5)); }; }
 }
 function inicio() {
   const t = today(), ci = D.Citas_Agenda.filter(c => c.Fecha == t && c.Estado != "Cancelada").sort((a, b) => a.Hora < b.Hora ? -1 : 1);
@@ -118,6 +120,7 @@ function inicio() {
   <div class=c style="margin-top:12px"><h3>Vacunas por vencer</h3>${vac.map(v => { const m = find("Mascotas", v.ID_Mascota), c = find("Clientes", m.ID_Cliente);
    return `<div class=r><div><b>${m.Nombre_Mascota || "?"}</b> · ${c.Nombre_Completo || ""}<br><small>${v.Nombre_Producto} — ${v.Fecha_Proxima_Dosis}${v.Fecha_Proxima_Dosis < t ? " (vencida)" : ""}</small></div>
    <a class="b w" target=_blank href="${wa(c.Telefono_WhatsApp, `Hola ${c.Nombre_Completo}, le recordamos que la dosis de ${v.Nombre_Producto} de ${m.Nombre_Mascota} es el ${v.Fecha_Proxima_Dosis}. ¿Agendamos su cita? — ${CLINICA}`)}">WhatsApp</a></div>`; }).join("") || "<small>Sin vacunas próximas a vencer.</small>"}</div>
+  <div class=c><h3>Stock bajo</h3>${D.Inventario_Ventas.filter(i => i.Categoria != "Servicio" && Number(i.Stock_Actual) <= 5).map(i => `<div class=r style="cursor:default"><div style="cursor:default">${i.Nombre_Producto_Servicio}</div><b class=warn>${i.Stock_Actual}</b></div>`).join("") || "<small>Todo con stock suficiente.</small>"}</div>
   <div class=c><h3>Citas de hoy</h3>${ci.map(c => `<div class=r><div>${c.Hora} · <b>${lbl("ID_Mascota", c.ID_Mascota)}</b> <small>${c.Servicio}</small></div><small>${c.Estado}</small></div>`).join("") || "<small>Sin citas hoy.</small>"}</div>`;
 }
 const line = (sh, r) => SHOW[sh].map(f => lbl(f, r[f])).join(" · ");
@@ -127,11 +130,11 @@ function page(sh) {
 function lst() {
   const sh = view, q = val("q").toLowerCase(), A = D[sh].slice().reverse().filter(r => (line(sh, r) + Object.values(r).join(" ")).toLowerCase().includes(q)).slice(0, 80);
   $("#lst").innerHTML = A.map(r => { const id = r[SC[sh][0]], F = SHOW[sh];
-    return `<div class=r><div onclick="edit('${sh}','${id}')"><b>${lbl(F[0], r[F[0]])}</b><br><small>${F.slice(1).map(f => lbl(f, r[f])).join(" · ")}</small></div>
+    return `<div class=r><div onclick="${sh == 'Mascotas' ? `fm('${id}')` : `edit('${sh}','${id}')`}"><b>${lbl(F[0], r[F[0]])}</b><br><small>${F.slice(1).map(f => lbl(f, r[f])).join(" · ")}</small></div>
     ${sh == "Mascotas" ? `<button class="b s" onclick="cur='${id}';view='qr';render()">Carnet QR</button>` : ""}
     ${sh == "Citas_Agenda" ? `<a class="b w" target=_blank href="${wa(r.Telefono, `Hola ${r.Nombre_Cliente}, le recordamos su cita de ${r.Servicio} el ${r.Fecha} a las ${r.Hora}. — ${CLINICA}`)}">WA</a>` : ""}</div>`; }).join("") || "<small>Sin resultados.</small>";
 }
-function nuevo(sh) { ed = {sh, row: {}}; if (SC[sh].includes("Fecha_Registro")) ed.row.Fecha_Registro = today(); if (SC[sh].includes("Fecha")) ed.row.Fecha = today(); if (SC[sh].includes("Veterinario")) ed.row.Veterinario = U.n; render(); }
+function nuevo(sh, pre) { ed = {sh, row: {...pre}}; if (SC[sh].includes("Fecha_Registro")) ed.row.Fecha_Registro = today(); if (SC[sh].includes("Fecha")) ed.row.Fecha = today(); if (SC[sh].includes("Veterinario")) ed.row.Veterinario = U.n; render(); }
 function edit(sh, id) { ed = {sh, row: find(sh, id)}; render(); }
 function form() {
   const {sh, row} = ed;
@@ -148,6 +151,10 @@ function form() {
 function save() {
   const {sh, row} = ed, r = {[SC[sh][0]]: row[SC[sh][0]] || uid()};
   SC[sh].slice(1).forEach(f => r[f] = val("f_" + f));
+  const REQ = {Clientes:["Nombre_Completo","Telefono_WhatsApp"],Mascotas:["ID_Cliente","Nombre_Mascota","Especie"],Historial_Clinico:["ID_Mascota","Motivo_Consulta"],Vacunas_Desparasitacion:["ID_Mascota","Tipo","Nombre_Producto"],Citas_Agenda:["ID_Mascota","Servicio","Fecha","Hora"],Inventario_Ventas:["Nombre_Producto_Servicio","Precio_Venta"]};
+  const miss = (REQ[sh] || []).filter(f => !String(r[f]).trim()); if (miss.length) return alert("Completa: " + miss.map(f => f.replace(/_/g, " ")).join(", "));
+  if (r.Telefono_WhatsApp && !/^\+?\d{9,15}$/.test(r.Telefono_WhatsApp.replace(/[\s-]/g, ""))) return alert("Teléfono inválido (9 a 15 dígitos).");
+  if (sh == "Clientes" && r.DNI && D.Clientes.some(c => c.DNI == r.DNI && c.ID_Cliente != r[SC[sh][0]])) return alert("Ya existe un cliente con ese DNI.");
   if (sh == "Citas_Agenda") { const m = find("Mascotas", r.ID_Mascota); r.Nombre_Cliente = lbl("ID_Cliente", m.ID_Cliente) || ""; r.Telefono = phone(m) || ""; if (!r.Estado) r.Estado = "Pendiente"; }
   if (sh == "Historial_Clinico" && r.Peso_Kg && r.ID_Mascota) { const m = find("Mascotas", r.ID_Mascota); post({op: "save", sheet: "Mascotas", row: {...m, Peso_Actual_Kg: r.Peso_Kg}}); }
   ed = null; post({op: "save", sheet: sh, row: r});
@@ -158,19 +165,19 @@ function caja() {
   const tot = cart.reduce((a, i) => a + i.p * i.q, 0), mv = D.Caja_Movimientos.filter(m => m.Fecha == today());
   return `<div class=g><div class=c><h3>Productos y servicios</h3><input id=q placeholder="Buscar…" oninput="cl()"><div id=cl></div></div>
   <div class=c><h3>Carrito</h3>${cart.map((i, k) => `<div class=r><div>${i.n} ×${i.q}</div><div>${money(i.p * i.q)} <button class="b d" onclick="cart.splice(${k},1);render();cl()">✕</button></div></div>`).join("") || "<small>Vacío</small>"}
-  <h2>Total ${money(tot)}</h2><button class=b onclick="cobrar()" ${cart.length ? "" : "disabled"}>Cobrar e imprimir ticket</button></div></div>
-  <div class=c style="margin-top:12px"><h3>Caja de hoy</h3>${mv.map(m => `<div class=r><div>${m.Detalle}</div><div>${money(m.Total)}</div></div>`).join("") || "<small>Sin movimientos.</small>"}</div>`;
+  <h2>Total ${money(tot)}</h2><label>Método de pago</label><select id=pm><option>Efectivo</option><option>Yape</option><option>Tarjeta</option></select><p></p><button class=b onclick="cobrar()" ${cart.length ? "" : "disabled"}>Cobrar e imprimir ticket</button></div></div>
+  <div class=c style="margin-top:12px"><h3>Cierre de caja de hoy</h3>${resumen(mv)}${mv.map(m => `<div class=r><div>${m.Detalle}</div><div>${money(m.Total)}</div></div>`).join("") || "<small>Sin movimientos.</small>"}</div>`;
 }
 function cl() {
   const q = val("q").toLowerCase();
   $("#cl").innerHTML = D.Inventario_Ventas.filter(i => (i.Nombre_Producto_Servicio + i.Codigo).toLowerCase().includes(q)).slice(0, 40).map(i =>
-   `<div class=r><div onclick="add('${i.ID_Item}')"><b>${i.Nombre_Producto_Servicio}</b><br><small>${money(i.Precio_Venta)}${i.Categoria == "Servicio" ? "" : " · stock " + i.Stock_Actual}</small></div><button class="b s" onclick="add('${i.ID_Item}')">+</button></div>`).join("");
+   `<div class=r><div onclick="add('${i.ID_Item}')"><b>${i.Nombre_Producto_Servicio}</b><br><small>${money(i.Precio_Venta)}${i.Categoria == "Servicio" ? "" : ` · <span class="${Number(i.Stock_Actual) <= 5 ? "warn" : ""}">stock ${i.Stock_Actual}</span>`}</small></div><button class="b s" onclick="add('${i.ID_Item}')">+</button></div>`).join("");
 }
 function add(id) { const p = find("Inventario_Ventas", id), c = cart.find(x => x.id == id); if (c) c.q++; else cart.push({id, n: p.Nombre_Producto_Servicio, p: Number(p.Precio_Venta), q: 1}); render(); cl(); }
 async function cobrar() {
-  const items = cart, total = items.reduce((a, i) => a + i.p * i.q, 0);
+  const items = cart, total = items.reduce((a, i) => a + i.p * i.q, 0), pm = val("pm") || "Efectivo";
   const w = open("", "_blank"); w.document.write(`<body style="font:14px monospace;width:280px"><h3>${CLINICA}</h3>${new Date().toLocaleString("es-PE")}<hr>${items.map(i => `${i.n} ×${i.q} — ${money(i.p * i.q)}<br>`).join("")}<hr><b>Total ${money(total)}</b><p>¡Gracias por su visita!</p></body>`); w.print();
-  cart = []; await post({op: "venta", items, mov: {ID_Mov: uid(), Fecha: today(), Tipo: "Venta", Detalle: items.map(i => i.n + "×" + i.q).join(", "), Total: total}});
+  cart = []; await post({op: "venta", items, mov: {ID_Mov: uid(), Fecha: today(), Tipo: "Venta", Metodo: pm, Detalle: items.map(i => i.n + "×" + i.q).join(", "), Total: total}});
 }
 function qrv() {
   const m = find("Mascotas", cur);
@@ -181,7 +188,7 @@ async function carnet() {
   $("#nv").style.display = "none"; $("#tb").innerHTML = `<h1>🐾 ${CLINICA} · Carnet Digital</h1>`;
   const r = await (await fetch(API + "?carnet=" + encodeURIComponent(new URLSearchParams(location.search).get("c")))).json();
   if (r.error) return $("#m").innerHTML = `<div class=c>${r.error}</div>`;
-  const m = r.mascota, t = today();
+  const m = r.mascota, t = today(); $("#tb").innerHTML = `<h1>🐾 ${r.clinica || CLINICA} · Carnet Digital</h1>`;
   $("#m").innerHTML = `<div class=c><h2>${m.Nombre_Mascota}</h2><small>${m.Especie} · ${m.Raza || ""} · ${m.Sexo || ""} · Nac. ${m.Fecha_Nacimiento || "—"}</small></div>
   <div class=c><h3>Vacunas y desparasitación</h3><table><tr><th>Producto</th><th>Aplicada</th><th>Próxima dosis</th></tr>${r.vacunas.sort((a, b) => a.Fecha_Aplicacion < b.Fecha_Aplicacion ? 1 : -1).map(v =>
    `<tr><td>${v.Nombre_Producto}<br><small>${v.Tipo}</small></td><td>${v.Fecha_Aplicacion || "—"}</td><td class="${v.Fecha_Proxima_Dosis && v.Fecha_Proxima_Dosis < t ? "warn" : ""}">${v.Fecha_Proxima_Dosis || "—"}</td></tr>`).join("") || "<tr><td>Sin registros</td></tr>"}</table></div>`;
@@ -189,7 +196,7 @@ async function carnet() {
 const ROLES = ["Admin", "Veterinario", "Recepción"];
 function usr() {
   return `<div class=c><div class=r style="border:0"><h3>Usuarios del sistema</h3><button class=b onclick="ue={row:{},nuevo:true};render()">Nuevo usuario</button></div>${(D.Usuarios || []).map(u =>
-   `<div class=r><div onclick="eu('${u.Usuario}')"><b>${u.Nombre}</b><br><small>${u.Usuario} · ${u.Rol}</small></div></div>`).join("") || "<small>Sin usuarios.</small>"}</div>`;
+   `<div class=r><div onclick="eu('${u.Usuario}')"><b>${u.Nombre}</b><br><small>${u.Usuario} · ${u.Rol}${U.r == "SuperAdmin" ? " · " + u.ID_Clinica : ""}</small></div></div>`).join("") || "<small>Sin usuarios.</small>"}</div>`;
 }
 function eu(u) { ue = {row: D.Usuarios.find(x => x.Usuario == u), nuevo: false}; render(); }
 function uform() {
@@ -198,11 +205,60 @@ function uform() {
   <div><label>Usuario</label><input id=u_u value="${r.Usuario || ""}" ${n ? "readonly" : ""}></div>
   <div><label>Nombre</label><input id=u_n value="${r.Nombre || ""}"></div>
   <div><label>Rol</label><select id=u_r>${ROLES.map(x => `<option ${x == r.Rol ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-  <div><label>Contraseña</label><input id=u_p type=password placeholder="${n ? "Vacío = no cambiar" : ""}"></div></div>
+  <div><label>Contraseña</label><input id=u_p type=password placeholder="${n ? "Vacío = no cambiar" : ""}"></div>${U.r == "SuperAdmin" ? `<div><label>Clínica</label><select id=u_k>${(D.Clinicas || []).map(c => `<option value="${c.ID_Clinica}" ${c.ID_Clinica == r.ID_Clinica ? "selected" : ""}>${c.Nombre}</option>`).join("")}</select></div>` : ""}</div>
   <p><button class=b onclick="saveU()">Guardar</button> <button class="b s" onclick="ue=null;render()">Cancelar</button>
   ${n && r.Usuario != U.u ? `<button class="b d" onclick="delU('${r.Usuario}')">Eliminar</button>` : ""}</p></div>`;
 }
-function saveU() { const d = {op: "saveuser", u: val("u_u").trim(), n: val("u_n").trim(), r: val("u_r"), p: val("u_p")}; ue = null; post(d); }
+function saveU() { const d = {op: "saveuser", u: val("u_u").trim(), n: val("u_n").trim(), r: val("u_r"), p: val("u_p"), k: val("u_k")}; ue = null; post(d); }
 function delU(u) { if (confirm("¿Eliminar al usuario " + u + "?")) { ue = null; post({op: "deluser", u}); } }
+const vis = k => U.r == "SuperAdmin" ? ["clinicas", "usuarios", "cuenta"].includes(k) : k == "clinicas" ? false : k == "usuarios" ? U.r == "Admin" : true;
+const sum = (a, f) => { const o = {}; a.forEach(m => o[m[f] || "—"] = (o[m[f] || "—"] || 0) + Number(m.Total)); return Object.entries(o).map(([k, v]) => `<span class="b s" style="margin:2px">${k}: ${money(v)}</span>`).join(""); };
+const resumen = mv => `<p><small>Por método</small><br>${sum(mv, "Metodo") || "—"}<br><small>Por usuario</small><br>${sum(mv, "Usuario") || "—"}</p>`;
+function fm(id) { cur = id; view = "ficha"; ed = null; render(); }
+function ficha() {
+  const m = find("Mascotas", cur), c = find("Clientes", m.ID_Cliente), by = s => D[s].filter(r => r.ID_Mascota == cur);
+  const H = by("Historial_Clinico").sort((a, b) => a.Fecha < b.Fecha ? 1 : -1), V = by("Vacunas_Desparasitacion").sort((a, b) => a.Fecha_Aplicacion < b.Fecha_Aplicacion ? 1 : -1), C = by("Citas_Agenda").sort((a, b) => a.Fecha < b.Fecha ? 1 : -1).slice(0, 5);
+  return `<div class=c><h2>${m.Nombre_Mascota || "?"}</h2><small>${[m.Especie, m.Raza, m.Sexo, m.Peso_Actual_Kg && m.Peso_Actual_Kg + " kg", m.Fecha_Nacimiento && "Nac. " + m.Fecha_Nacimiento].filter(Boolean).join(" · ")}</small><br>
+  <small>Dueño: ${c.Nombre_Completo || "—"} · ${c.Telefono_WhatsApp || ""}${m.Observaciones ? " · " + m.Observaciones : ""}</small>
+  <p><button class=b onclick="nuevo('Historial_Clinico',{ID_Mascota:'${cur}'})">+ Consulta</button> <button class=b onclick="nuevo('Vacunas_Desparasitacion',{ID_Mascota:'${cur}',Estado:'Aplicada',Fecha_Aplicacion:today()})">+ Vacuna</button> <button class=b onclick="nuevo('Citas_Agenda',{ID_Mascota:'${cur}'})">+ Cita</button>
+  <button class="b s" onclick="edit('Mascotas','${cur}')">Editar</button> <button class="b s" onclick="view='qr';render()">Carnet QR</button> <button class="b s" onclick="go('Mascotas')">Volver</button></p></div>
+  <div class=g><div class=c><h3>Vacunas y desparasitación</h3>${V.map(v => `<div class=r style="cursor:default"><div style="cursor:default"><b>${v.Nombre_Producto}</b><br><small>${v.Fecha_Aplicacion || "—"} → próxima ${v.Fecha_Proxima_Dosis || "—"}</small></div></div>`).join("") || "<small>Sin registros.</small>"}</div>
+  <div class=c><h3>Últimas citas</h3>${C.map(x => `<div class=r style="cursor:default"><div style="cursor:default">${x.Fecha} ${x.Hora}<br><small>${x.Servicio} · ${x.Estado}</small></div></div>`).join("") || "<small>Sin citas.</small>"}</div></div>
+  <div class=c><h3>Historial clínico</h3>${H.map(h => `<div class=r><div onclick="edit('Historial_Clinico','${h.ID_Consulta}')"><b>${h.Fecha}</b> · ${h.Motivo_Consulta}<br><small>${h.Diagnostico || ""}${h.Tratamiento_Receta ? " — " + h.Tratamiento_Receta : ""}</small></div><button class="b s" onclick="receta('${h.ID_Consulta}')">Receta</button></div>`).join("") || "<small>Sin consultas.</small>"}</div>`;
+}
+function receta(id) {
+  const h = find("Historial_Clinico", id), m = find("Mascotas", h.ID_Mascota), c = find("Clientes", m.ID_Cliente), w = open("", "_blank");
+  w.document.write(`<body style="font:15px Georgia;max-width:600px;margin:30px auto"><h2>${CLINICA} — Receta médica</h2><p>Fecha: ${h.Fecha}<br>Paciente: <b>${m.Nombre_Mascota}</b> (${m.Especie} ${m.Raza || ""})<br>Propietario: ${c.Nombre_Completo || ""}${h.Peso_Kg ? "<br>Peso: " + h.Peso_Kg + " kg" : ""}</p><p><b>Diagnóstico:</b> ${h.Diagnostico || ""}</p><p><b>Tratamiento:</b><br>${(h.Tratamiento_Receta || "").replace(/\n/g, "<br>")}</p><br><br><p>______________________<br>${h.Veterinario || "Médico veterinario"}</p></body>`); w.print();
+}
+function rep() {
+  const days = [...Array(7)].map((_, i) => plus(i - 6)), tot = days.map(d => D.Caja_Movimientos.filter(m => m.Fecha == d).reduce((a, m) => a + Number(m.Total), 0)), mx = Math.max(...tot, 1);
+  const mes = today().slice(0, 7), M = D.Caja_Movimientos.filter(m => (m.Fecha || "").startsWith(mes)), top = {};
+  M.forEach(m => String(m.Detalle).split(", ").forEach(x => { const g = x.match(/^(.*)×(\d+)$/); if (g) top[g[1]] = (top[g[1]] || 0) + Number(g[2]); }));
+  return `<div class=c><h3>Ingresos de los últimos 7 días</h3>${days.map((d, i) => `<div class=r style="cursor:default"><small style="width:50px">${d.slice(5)}</small><div style="flex:1;background:#eef0f8;border-radius:8px"><div style="width:${tot[i] / mx * 100}%;background:linear-gradient(90deg,var(--pri),var(--pri2));height:16px;border-radius:8px"></div></div><b style="width:100px;text-align:right">${money(tot[i])}</b></div>`).join("")}</div>
+  <div class=g><div class=c><h3>Mes ${mes}: ${money(M.reduce((a, m) => a + Number(m.Total), 0))}</h3>${sum(M, "Metodo")}</div>
+  <div class=c><h3>Más vendidos del mes</h3>${Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `<div class=r style="cursor:default"><div style="cursor:default">${k}</div><b>${v}</b></div>`).join("") || "<small>Sin ventas.</small>"}</div></div>
+  <div class=c><h3>Exportar (CSV para Excel)</h3><button class="b s" onclick="csv('Caja_Movimientos')">Caja</button> <button class="b s" onclick="csv('Clientes')">Clientes</button> <button class="b s" onclick="csv('Mascotas')">Mascotas</button></div>`;
+}
+function csv(sh) {
+  const c = sh == "Caja_Movimientos" ? ["ID_Mov", "Fecha", "Tipo", "Detalle", "Total", "Usuario", "Metodo"] : SC[sh], q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + [c.map(q).join(",")].concat(D[sh].map(r => c.map(k => q(r[k])).join(","))).join("\n")], {type: "text/csv"}));
+  a.download = sh + "_" + today() + ".csv"; a.click();
+}
+function cta() { return `<div class=c style="max-width:420px"><h3>Cambiar mi contraseña</h3><label>Actual</label><input id=pa type=password><br><br><label>Nueva (mínimo 6 caracteres)</label><input id=pn type=password><p><button class=b onclick="cp()">Cambiar</button></p></div>`; }
+async function cp() { if (val("pn").length < 6) return alert("Mínimo 6 caracteres"); const r = await call({op: "mipass", a: val("pa"), n: val("pn")}); if (r.ok) { alert("Contraseña cambiada"); $("#pa").value = $("#pn").value = ""; } }
+function cli() {
+  return `<div class=c><div class=r style="border:0"><h3>Clínicas</h3><button class=b onclick="ce={nuevo:true,row:{Activa:'SI'}};render()">Nueva clínica</button></div>${(D.Clinicas || []).map(c =>
+   `<div class=r><div onclick="ec('${c.ID_Clinica}')"><b>${c.Nombre}</b> <small>${c.ID_Clinica}</small><br><small>${c.Activa == "NO" ? "Suspendida" : "Activa"} · vence ${c.Vence || "sin fecha"} · ${D.Usuarios.filter(u => u.ID_Clinica == c.ID_Clinica).length} usuarios</small></div></div>`).join("")}</div>`;
+}
+function ec(id) { ce = {nuevo: false, row: D.Clinicas.find(c => c.ID_Clinica == id)}; render(); }
+function cform() {
+  const r = ce.row, n = !ce.nuevo;
+  return `<div class=c><h3>${n ? "Editar" : "Nueva"} clínica</h3><div class=f><div><label>Nombre</label><input id=k_n value="${r.Nombre || ""}"></div>
+  <div><label>Activa</label><select id=k_a><option ${r.Activa != "NO" ? "selected" : ""}>SI</option><option ${r.Activa == "NO" ? "selected" : ""}>NO</option></select></div>
+  <div><label>Licencia vence</label><input id=k_v type=date value="${r.Vence || ""}"></div>
+  ${n ? "" : `<div><label>Usuario admin</label><input id=k_u></div><div><label>Contraseña admin</label><input id=k_p type=password></div>`}</div>
+  <p><button class=b onclick="saveK()">Guardar</button> <button class="b s" onclick="ce=null;render()">Cancelar</button></p></div>`;
+}
+function saveK() { const d = {op: "saveclinica", id: ce.row.ID_Clinica, n: val("k_n").trim(), a: val("k_a"), v: val("k_v"), au: val("k_u").trim(), ap: val("k_p")}; ce = null; post(d); }
 boot();
 </script></body></html>
