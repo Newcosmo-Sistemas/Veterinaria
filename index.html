@@ -43,7 +43,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 </style></head><body>
 <div id=app><aside id=nv></aside><div class=mn><header id=tb></header><main id=m></main></div></div>
 <script>
-const API = "https://script.google.com/macros/s/AKfycbw_zKPwvvf-3eOJHyv_qU90WCc6rszI9o5DIPUpFvIPE79lPZN9L_oXTEtKEZpfHvVM/exec";   // URL de tu Web App de Apps Script
+const API = "PEGA_AQUI_LA_URL_DE_TU_WEB_APP";   // URL de tu Web App de Apps Script
 let CLINICA = "Veterinaria";
 const SC = {
  Clientes:['ID_Cliente','DNI','Nombre_Completo','Telefono_WhatsApp','Direccion','Fecha_Registro'],
@@ -93,11 +93,11 @@ function boot() {
   if (new URLSearchParams(location.search).get("c")) return carnet();
   if (!U) {
     $("#nv").innerHTML = ""; $("#tb").innerHTML = "";
-    $("#m").innerHTML = `<div class=lw><div class=lh><h1>🐾 ${CLINICA}</h1><p>Gestión clínica, citas, vacunas y caja en un solo lugar.</p></div>
+    $("#m").innerHTML = `<div class=lw><div class=lh><h1>🐾 VetPro</h1><p>Gestión clínica, citas, vacunas y caja en un solo lugar.</p></div>
     <div class=lf><div><h2>Bienvenido</h2><p><small>Ingresa con tu cuenta del personal</small></p><label>Usuario</label><input id=lu autofocus><br><br><label>Contraseña</label><input id=lp type=password onkeydown="if(event.key=='Enter')login()"><p><button class=b style="width:100%;padding:12px" onclick="login()">Entrar</button></p></div></div></div>`;
     return;
   }
-  CLINICA = U.c || CLINICA; const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦",usuarios:"🔐",reportes:"📊",clinicas:"🏢",cuenta:"⚙️"};
+  CLINICA = U.c || CLINICA; document.title = CLINICA; const IC = {inicio:"🏠",Clientes:"👥",Mascotas:"🐶",Historial_Clinico:"📋",Vacunas_Desparasitacion:"💉",Citas_Agenda:"📅",caja:"💰",Inventario_Ventas:"📦",usuarios:"🔐",reportes:"📊",clinicas:"🏢",cuenta:"⚙️"};
   $("#nv").innerHTML = `<div class=lg>🐾 ${CLINICA}</div>` + Object.entries(NAV).filter(([k]) => vis(k)).map(([k, l]) => `<button data-v=${k} onclick="go('${k}')">${IC[k]} ${l}</button>`).join("") + `<button style="margin-top:auto" onclick="logout()">🚪 Salir</button>`;
   if (U.r == "SuperAdmin" && !vis(view)) view = "clinicas";
   load();
@@ -106,7 +106,7 @@ function go(v) { view = v; ed = null; ue = null; ce = null; render(); scrollTo(0
 
 function render() {
   document.querySelectorAll("#nv button").forEach(b => b.classList.toggle("on", b.dataset.v == view));
-  $("#tb").innerHTML = `<h1>${NAV[view] || (view == "ficha" ? "Ficha de mascota" : "Carnet QR")}</h1><div style="display:flex;gap:10px;align-items:center"><small>${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
+  $("#tb").innerHTML = `<h1>${NAV[view] || (view == "ficha" ? "Ficha de mascota" : "Carnet QR")}</h1><div style="display:flex;gap:10px;align-items:center"><small><b>${CLINICA}</b> · ${U.n} · ${U.r}</small><div class=av>${(U.n || "?")[0]}</div></div>`;
   $("#m").innerHTML = ce ? cform() : ue ? uform() : ed ? form() : view == "clinicas" ? cli() : view == "reportes" ? rep() : view == "cuenta" ? cta() : view == "ficha" ? ficha() : view == "usuarios" ? usr() : view == "inicio" ? inicio() : view == "caja" ? caja() : view == "qr" ? qrv() : page(view);
   if (view == "qr" && !ed) new QRCode($("#qr"), {text: location.origin + location.pathname + "?c=" + cur, width: 170, height: 170});
   if (SC[view] && !ed) lst();
@@ -196,7 +196,7 @@ async function carnet() {
 const ROLES = ["Admin", "Veterinario", "Recepción"];
 function usr() {
   return `<div class=c><div class=r style="border:0"><h3>Usuarios del sistema</h3><button class=b onclick="ue={row:{},nuevo:true};render()">Nuevo usuario</button></div>${(D.Usuarios || []).map(u =>
-   `<div class=r><div onclick="eu('${u.Usuario}')"><b>${u.Nombre}</b><br><small>${u.Usuario} · ${u.Rol}${U.r == "SuperAdmin" ? " · " + u.ID_Clinica : ""}</small></div></div>`).join("") || "<small>Sin usuarios.</small>"}</div>`;
+   `<div class=r><div onclick="${u.Rol == 'Admin' && U.r != 'SuperAdmin' ? '' : `eu('${u.Usuario}')`}"><b>${u.Nombre}</b><br><small>${u.Usuario} · ${u.Rol}${U.r == "SuperAdmin" ? " · " + u.ID_Clinica : ""}</small></div></div>`).join("") || "<small>Sin usuarios.</small>"}</div>`;
 }
 function eu(u) { ue = {row: D.Usuarios.find(x => x.Usuario == u), nuevo: false}; render(); }
 function uform() {
@@ -204,7 +204,7 @@ function uform() {
   return `<div class=c><h3>${n ? "Editar" : "Nuevo"} usuario</h3><div class=f>
   <div><label>Usuario</label><input id=u_u value="${r.Usuario || ""}" ${n ? "readonly" : ""}></div>
   <div><label>Nombre</label><input id=u_n value="${r.Nombre || ""}"></div>
-  <div><label>Rol</label><select id=u_r>${ROLES.map(x => `<option ${x == r.Rol ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+  <div><label>Rol</label><select id=u_r>${(U.r == "SuperAdmin" || r.Rol == "Admin" ? ROLES : ROLES.slice(1)).map(x => `<option ${x == r.Rol ? "selected" : ""}>${x}</option>`).join("")}</select></div>
   <div><label>Contraseña</label><input id=u_p type=password placeholder="${n ? "Vacío = no cambiar" : ""}"></div>${U.r == "SuperAdmin" ? `<div><label>Clínica</label><select id=u_k>${(D.Clinicas || []).map(c => `<option value="${c.ID_Clinica}" ${c.ID_Clinica == r.ID_Clinica ? "selected" : ""}>${c.Nombre}</option>`).join("")}</select></div>` : ""}</div>
   <p><button class=b onclick="saveU()">Guardar</button> <button class="b s" onclick="ue=null;render()">Cancelar</button>
   ${n && r.Usuario != U.u ? `<button class="b d" onclick="delU('${r.Usuario}')">Eliminar</button>` : ""}</p></div>`;
